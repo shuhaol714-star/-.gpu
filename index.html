@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>員工考核與培訓系統</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f3f4f6;
+      --surface-hover: #e5e7eb;
+      --border: #d1d5db;
+      --text: #111827;
+      --muted: #6b7280;
+      --blue: #2563eb;
+      --blue-dark: #1d4ed8;
+      --blue-bg: #dbeafe;
+      --green: #16a34a;
+      --green-bg: #dcfce7;
+      --red: #dc2626;
+      --red-bg: #fee2e2;
+      --discord: #5865F2;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    /* 頂部列 */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .brand { font-size: 1.25rem; font-weight: 700; }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .role-badge {
+      background: var(--blue-bg);
+      color: var(--blue-dark);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--blue-dark); }
+    .btn-discord { background: var(--discord); color: #fff; padding: 12px 24px; font-size: 1rem; }
+    .btn-discord:hover { filter: brightness(0.92); }
+    .btn-outline {
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 12px;
+      font-size: 0.85rem;
+    }
+    .btn-outline:hover { background: var(--surface); }
+
+    /* 卡片區塊 */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card.locked {
+      opacity: 0.72;
+      background: #f9fafb;
+      border-style: dashed;
+    }
+    .card h2 { font-size: 1.15rem; margin-bottom: 8px; }
+    .card h3 { font-size: 1.05rem; margin-bottom: 10px; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+
+    /* 連結 DC 畫面 */
+    #auth-screen {
+      text-align: center;
+      padding: 48px 20px;
+      margin-top: 40px;
+    }
+    #auth-screen h1 { font-size: 1.6rem; margin-bottom: 10px; }
+    #auth-screen p { color: var(--muted); margin-bottom: 24px; }
+
+    .demo-box {
+      margin-top: 32px;
+      padding-top: 20px;
+      border-top: 1px dashed var(--border);
+      text-align: left;
+    }
+    .demo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* 考題選項 */
+    .question-item {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .question-title { font-weight: 600; margin-bottom: 8px; }
+    .option-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .option-label:hover { background: var(--surface); }
+
+    /* 管理開關列 */
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 10px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .toggle-btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      min-width: 110px;
+    }
+    .toggle-on { background: var(--green-bg); color: var(--green); }
+    .toggle-off { background: var(--red-bg); color: var(--red); }
+
+    .alert {
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-top: 12px;
+      font-weight: 500;
+      font-size: 0.92rem;
+    }
+    .alert-success { background: var(--green-bg); color: var(--green); }
+    .alert-error { background: var(--red-bg); color: var(--red); }
+    .alert-info { background: var(--blue-bg); color: var(--blue-dark); }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 頂部導覽 -->
+    <header id="app-header" class="hidden">
+      <div class="brand">員工考核與培訓系統</div>
+      <div class="user-info">
+        <span id="user-name" style="font-weight:600;"></span>
+        <span id="user-role-badge" class="role-badge"></span>
+        <button class="btn btn-outline" onclick="logout()">重新連結</button>
+      </div>
+    </header>
+
+    <!-- 畫面 1：連結 Discord 帳號 -->
+    <section id="auth-screen" class="card">
+      <h1>連結 Discord 帳號</h1>
+      <p>系統將自動偵測你在伺服器內的身分組，並顯示對應的考試與培訓內容（免額外註冊登入）。</p>
+      <button class="btn btn-discord" onclick="connectDiscord()">連結 Discord 帳號</button>
+
+      <!-- 測試預覽區：正式接上後端後將 DEMO_MODE 設為 false 即可隱藏 -->
+      <div id="demo-section" class="demo-box">
+        <div class="muted" style="font-weight:600;">預覽模式：點選任一身分組直接測試畫面</div>
+        <div class="demo-grid" id="demo-role-buttons"></div>
+      </div>
+    </section>
+
+    <!-- 畫面 2：主操作區 -->
+    <main id="main-screen" class="hidden">
+      <!-- 一般職位考核區（先考再培訓） -->
+      <div id="candidate-view"></div>
+
+      <!-- 管理員／教育專員／人事／創辦 一鍵開關區 -->
+      <div id="admin-view"></div>
+    </main>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 基本設定（之後串接你的 Discord Bot / Wispbyte 時填寫）
+    // ==========================================
+    const CONFIG = {
+      DEMO_MODE: true, // 正式上線接好 Bot API 後改成 false
+      DISCORD_CLIENT_ID: "你的_DISCORD_CLIENT_ID",
+      REDIRECT_URI: window.location.origin + window.location.pathname,
+      BACKEND_API_URL: "https://你的wispbyte後端網址/api/check-role"
+    };
+
+    // 所有身分組定義
+    const ROLES = [
+      "實習生",
+      "列車長",
+      "駕駛員",
+      "站務員",
+      "教育專員",
+      "人事副主管",
+      "人事主管",
+      "副創辦",
+      "創辦"
+    ];
+
+    // 考題與培訓對應規則：
+    // 實習生 -> 考/看 列車長
+    // 列車長 -> 考/看 駕駛員
+    // 駕駛員 -> 考/看 站務員
+    const ROLE_TARGET_MAP = {
+      "實習生": "conductor", // 列車長
+      "列車長": "driver",    // 駕駛員
+      "駕駛員": "station"    // 站務員
+    };
+
+    // ==========================================
+    // 2. 預先建好的考題與培訓內容（之後你給我考題，直接貼換這裡！）
+    // ==========================================
+    const MODULES = {
+      conductor: {
+        id: "conductor",
+        title: "列車長",
+        passScore: 1, // 及格答對題數（之後可隨題數調整）
+        questions: [
+          {
+            q: "【範例題】列車長在關門前應確認什麼事項？",
+            options: ["確認月台與車門淨空無旅客夾傷風險", "直接關門不用看", "先關燈再開車"],
+            answer: 0
+          },
+          {
+            q: "【範例題】發現車廂內有旅客異常狀況時應優先怎麼做？",
+            options: ["忽略不管", "依規定回報行控中心並進行處理", "直接下車離開"],
+            answer: 1
+          }
+        ],
+        trainingContent: "（這裡放「列車長」的培訓教材內容、連結或操作流程說明。只有通過上方考試後才會顯示。）"
+      },
+      driver: {
+        id: "driver",
+        title: "駕駛員",
+        passScore: 1,
+        questions: [
+          {
+            q: "【範例題】發車前駕駛員應完成哪一項基本確認？",
+            options: ["號誌與車門閉鎖指示正常", "音響開最大聲", "不用確認直接加速"],
+            answer: 0
+          }
+        ],
+        trainingContent: "（這裡放「駕駛員」的培訓教材內容。只有通過上方考試後才會顯示。）"
+      },
+      station: {
+        id: "station",
+        title: "站務員",
+        passScore: 1,
+        questions: [
+          {
+            q: "【範例題】遇到旅客詢問路線資訊時，站務員應保持何種態度？",
+            options: ["冷漠不理", "耐心且清楚地協助指引", "直接請旅客自己查"],
+            answer: 1
+          }
+        ],
+        trainingContent: "（這裡放「站務員」的培訓教材內容。只有通過上方考試後才會顯示。）"
+      },
+      educator: {
+        id: "educator",
+        title: "教育專員",
+        passScore: 1,
+        questions: [
+          {
+            q: "【範例題】教育專員在進行新人考核時，必須遵守哪個流程？",
+            options: ["先培訓再考試", "先考試通過後再開放培訓", "隨便跳過都可以"],
+            answer: 1
+          }
+        ],
+        trainingContent: "（這裡放「教育專員」的培訓教材內容，僅供人事副主管、人事主管及創辦層級管理發布。）"
+      }
+    };
+
+    // ==========================================
+    // 3. 系統狀態（用 localStorage 暫存開關狀態與通過紀錄）
+    // ==========================================
+    function loadState() {
+      const saved = localStorage.getItem("tms_exam_state");
+      if (saved) return JSON.parse(saved);
+      return {
+        // 教育專員／人事／創辦 用「按的」控制哪些考題模組目前開放
+        published: {
+          conductor: true,
+          driver: true,
+          station: true,
+          educator: false
+        },
+        // 記錄是否已通過考試（通過後才會解鎖培訓）
+        passed: {}
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem("tms_exam_state", JSON.stringify(state));
+    }
+
+    let state = loadState();
+    let currentUser = null; // { name, role }
+
+    // ==========================================
+    // 4. 初始化畫面
+    // ==========================================
+    function init() {
+      if (!CONFIG.DEMO_MODE) {
+        document.getElementById("demo-section").classList.add("hidden");
+      } else {
+        const container = document.getElementById("demo-role-buttons");
+        container.innerHTML = ROLES.map(role => `
+          <button class="btn btn-outline" onclick="demoLogin('${role}')">${role}</button>
+        `).join("");
+      }
+
+      // 檢查是否有 Discord OAuth2 回傳的 access_token
+      const hash = new URLSearchParams(window.location.hash.substring(1));
+      const token = hash.get("access_token");
+      if (token) {
+        verifyDiscordUser(token);
+      }
+    }
+
+    function connectDiscord() {
+      if (CONFIG.DEMO_MODE) {
+        alert("目前是預覽模式，你可以直接點下方的身分組按鈕測試！\n正式接上 Discord OAuth2 與 Bot 後端後，將 DEMO_MODE 設為 false 就會直接跳轉 Discord 授權。");
+        return;
+      }
+      const url = `https://discord.com/api/oauth2/authorize?client_id=${encodeURIComponent(CONFIG.DISCORD_CLIENT_ID)}&redirect_uri=${encodeURIComponent(CONFIG.REDIRECT_URI)}&response_type=token&scope=identify`;
+      window.location.href = url;
+    }
+
+    async function verifyDiscordUser(accessToken) {
+      try {
+        const res = await fetch(CONFIG.BACKEND_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ accessToken })
+        });
+        const data = await res.json();
+        if (!data.role) {
+          alert("在伺服器中找不到你的對應身分組！");
+          return;
+        }
+        currentUser = { name: data.username, role: data.role };
+        renderApp();
+      } catch (err) {
+        alert("無法連線至身分偵測後端，請稍後再試。");
+      }
+    }
+
+    function demoLogin(role) {
+      currentUser = { name: "測試人員", role };
+      renderApp();
+    }
+
+    function logout() {
+      currentUser = null;
+      document.getElementById("app-header").classList.add("hidden");
+      document.getElementById("main-screen").classList.add("hidden");
+      document.getElementById("auth-screen").classList.remove("hidden");
+    }
+
+    // ==========================================
+    // 5. 依據身分組渲染對應畫面
+    // ==========================================
+    function renderApp() {
+      document.getElementById("auth-screen").classList.add("hidden");
+      document.getElementById("app-header").classList.remove("hidden");
+      document.getElementById("main-screen").classList.remove("hidden");
+
+      document.getElementById("user-name").textContent = currentUser.name;
+      document.getElementById("user-role-badge").textContent = currentUser.role;
+
+      const candidateEl = document.getElementById("candidate-view");
+      const adminEl = document.getElementById("admin-view");
+      candidateEl.innerHTML = "";
+      adminEl.innerHTML = "";
+
+      const role = currentUser.role;
+
+      // A. 一般考核身分（實習生 -> 列車長 -> 駕駛員 -> 站務員）
+      if (ROLE_TARGET_MAP[role]) {
+        const targetId = ROLE_TARGET_MAP[role];
+        renderCandidateModule(candidateEl, targetId);
+      } else if (role === "站務員") {
+        candidateEl.innerHTML = `
+          <div class="card">
+            <h2>目前無待考項目</h2>
+            <p class="muted">你目前的身分為「站務員」，已完成現階段考核。</p>
+          </div>
+        `;
+      }
+
+      // B. 教育專員：一鍵開關 列車長 / 駕駛員 / 站務員 的考題與培訓
+      if (role === "教育專員") {
+        renderAdminPanel(adminEl, ["conductor", "driver", "station"], "教育專員控制台（點擊按鈕即可開放 / 關閉）");
+      }
+
+      // C. 人事副主管 / 人事主管：可開關所有一般職位 + 教育專員
+      if (role === "人事副主管" || role === "人事主管") {
+        renderAdminPanel(adminEl, ["educator", "conductor", "driver", "station"], "人事管理控制台（可發布教育專員與各職位考題）");
+      }
+
+      // D. 副創辦 / 創辦：最高權限，可看並開關全部
+      if (role === "副創辦" || role === "創辦") {
+        renderAdminPanel(adminEl, ["educator", "conductor", "driver", "station"], "創辦層級總控制台（最高權限）");
+      }
+    }
+
+    function renderCandidateModule(container, modId) {
+      const mod = MODULES[modId];
+      const isPublished = state.published[modId];
+
+      if (!isPublished) {
+        container.innerHTML = `
+          <div class="card">
+            <h2>【${mod.title}】考核目前尚未開放</h2>
+            <p class="muted">請等待教育專員或主管開啟考題後再重新整理頁面。</p>
+          </div>
+        `;
+        return;
+      }
+
+      const passKey = `${currentUser.role}_${modId}`;
+      const isPassed = !!state.passed[passKey];
+
+      // 考試區塊
+      const questionsHtml = mod.questions.map((item, qIdx) => `
+        <div class="question-item">
+          <div class="question-title">${qIdx + 1}. ${item.q}</div>
+          ${item.options.map((opt, oIdx) => `
+            <label class="option-label">
+              <input type="radio" name="q_${qIdx}" value="${oIdx}" />
+              <span>${opt}</span>
+            </label>
+          `).join("")}
+        </div>
+      `).join("");
+
+      container.innerHTML = `
+        <div class="card">
+          <h2>步驟一：【${mod.title}】考試</h2>
+          <p class="muted" style="margin-bottom:14px;">必須先通過本測驗（答對 ${mod.passScore} 題以上），才能解鎖下方的培訓內容。</p>
+          ${questionsHtml}
+          <button class="btn btn-primary" onclick="submitExam('${modId}', '${passKey}')">送出考卷</button>
+          <div id="exam-result"></div>
+        </div>
+
+        <div class="card ${isPassed ? "" : "locked"}">
+          <h2>步驟二：【${mod.title}】培訓教材 ${isPassed ? "✅ 已解鎖" : "🔒 尚未解鎖"}</h2>
+          ${isPassed
+            ? `<p style="margin-top:8px;">${mod.trainingContent}</p>`
+            : `<p class="muted">請先完成並通過上方的【${mod.title}】考試，通過後此區塊將自動開放。</p>`
+          }
+        </div>
+      `;
+
+      if (isPassed) {
+        document.getElementById("exam-result").innerHTML =
+          `<div class="alert alert-success">你已通過本測驗，下方【${mod.title}】培訓內容已解鎖。</div>`;
+      }
+    }
+
+    function submitExam(modId, passKey) {
+      const mod = MODULES[modId];
+      let score = 0;
+
+      for (let i = 0; i < mod.questions.length; i++) {
+        const selected = document.querySelector(`input[name="q_${i}"]:checked`);
+        if (!selected) {
+          document.getElementById("exam-result").innerHTML =
+            `<div class="alert alert-info">請先作答完所有題目再送出！</div>`;
+          return;
+        }
+        if (Number(selected.value) === mod.questions[i].answer) {
+          score++;
+        }
+      }
+
+      if (score >= mod.passScore) {
+        state.passed[passKey] = true;
+        saveState();
+        renderApp();
+      } else {
+        document.getElementById("exam-result").innerHTML =
+          `<div class="alert alert-error">未達及格標準（你答對 ${score} / ${mod.questions.length} 題，需要 ${mod.passScore} 題），請重新作答。</div>`;
+      }
+    }
+
+    function renderAdminPanel(container, allowedModIds, title) {
+      const rows = allowedModIds.map(modId => {
+        const mod = MODULES[modId];
+        const isOn = state.published[modId];
+        return `
+          <div class="control-row">
+            <div>
+              <strong>${mod.title} 考試與培訓</strong>
+              <div class="muted">預載題數：${mod.questions.length} 題｜目前狀態：${isOn ? "已開放" : "已關閉"}</div>
+            </div>
+            <button
+              class="toggle-btn ${isOn ? "toggle-on" : "toggle-off"}"
+              onclick="toggleModule('${modId}')"
+            >
+              ${isOn ? "開放中（點關閉）" : "已關閉（點開放）"}
+            </button>
+          </div>
+        `;
+      }).join("");
+
+      container.innerHTML = `
+        <div class="card">
+          <h2>${title}</h2>
+          <p class="muted" style="margin-bottom:14px;">所有考題與培訓已預先建好，直接點擊按鈕就能控制對應身分是否看得到。</p>
+          ${rows}
+        </div>
+      `;
+    }
+
+    function toggleModule(modId) {
+      state.published[modId] = !state.published[modId];
+      saveState();
+      renderApp();
+    }
+
+    init();
+  </script>
+</body>
+</html>
