@@ -240,7 +240,6 @@
       return {
         published: { conductor: true, driver: true, station: true, educator: false },
         passed: {},
-        // 考試紀錄：讓教育專員／主管看到誰有考試、並能接手培訓
         records: []
       };
     }
@@ -288,4 +287,109 @@
           alert("在伺服器中找不到你的對應身分組！");
           return;
         }
-        currentUser = { name: data.username, role
+        currentUser = { name: data.username, role: data.role };
+        renderApp();
+      } catch (err) {
+        alert("無法連線至身分偵測後端，請稍後再試。");
+      }
+    }
+
+    function demoLogin(role) {
+      currentUser = { name: `測試${role}`, role };
+      renderApp();
+    }
+
+    function logout() {
+      currentUser = null;
+      document.getElementById("app-header").classList.add("hidden");
+      document.getElementById("main-screen").classList.add("hidden");
+      document.getElementById("auth-screen").classList.remove("hidden");
+    }
+
+    function renderApp() {
+      document.getElementById("auth-screen").classList.add("hidden");
+      document.getElementById("app-header").classList.remove("hidden");
+      document.getElementById("main-screen").classList.remove("hidden");
+
+      document.getElementById("user-name").textContent = currentUser.name;
+      document.getElementById("user-role-badge").textContent = currentUser.role;
+
+      const candidateEl = document.getElementById("candidate-view");
+      const adminEl = document.getElementById("admin-view");
+      candidateEl.innerHTML = "";
+      adminEl.innerHTML = "";
+
+      const role = currentUser.role;
+
+      if (ROLE_TARGET_MAP[role]) {
+        renderCandidateModule(candidateEl, ROLE_TARGET_MAP[role]);
+      } else if (role === "站務員") {
+        candidateEl.innerHTML = `
+          <div class="card">
+            <h2>目前無待考項目</h2>
+            <p class="muted">你目前的身分為「站務員」，已完成現階段考核。</p>
+          </div>
+        `;
+      }
+
+      if (role === "教育專員") {
+        // 教育專員也能看到並考「教育專員」的考題（先考再培訓）
+        renderCandidateModule(candidateEl, "educator");
+        renderAdminPanel(adminEl, ["conductor", "driver", "station"], "教育專員控制台（開關考題）");
+        renderRecordsPanel(adminEl, ["conductor", "driver", "station"], "考生紀錄與培訓接手");
+      }
+      if (role === "人事副主管" || role === "人事主管") {
+        renderAdminPanel(adminEl, ["educator", "conductor", "driver", "station"], "人事管理控制台（開關考題）");
+        renderRecordsPanel(adminEl, ["educator", "conductor", "driver", "station"], "考生紀錄與培訓接手");
+      }
+      if (role === "副創辦" || role === "創辦") {
+        renderAdminPanel(adminEl, ["educator", "conductor", "driver", "station"], "創辦層級總控制台（最高權限）");
+        renderRecordsPanel(adminEl, ["educator", "conductor", "driver", "station"], "全部考生紀錄與培訓接手");
+      }
+    }
+
+    function renderCandidateModule(container, modId) {
+      const mod = MODULES[modId];
+      if (!mod) {
+        container.innerHTML = `<div class="card"><h2>找不到考題資料</h2><p class="muted">請確認同一個資料夾內有放 <code>questions.js</code>。</p></div>`;
+        return;
+      }
+
+      if (!state.published[modId]) {
+        container.innerHTML = `
+          <div class="card">
+            <h2>【${mod.title}】考核目前尚未開放</h2>
+            <p class="muted">請等待教育專員或主管開啟考題後再重新整理頁面。</p>
+          </div>
+        `;
+        return;
+      }
+
+      const passKey = `${currentUser.name}_${modId}`;
+      const isPassed = !!state.passed[passKey];
+
+      const questionsHtml = mod.questions.map((item, qIdx) => `
+        <div class="question-item">
+          <div class="question-title">${qIdx + 1}. ${item.q}</div>
+          ${item.options.map((opt, oIdx) => `
+            <label class="option-label">
+              <input type="radio" name="q_${qIdx}" value="${oIdx}" />
+              <span>${opt}</span>
+            </label>
+          `).join("")}
+        </div>
+      `).join("");
+
+      container.innerHTML = `
+        <div class="card">
+          <h2>步驟一：【${mod.title}】考試</h2>
+          <p class="muted" style="margin-bottom:14px;">必須先通過本測驗（答對 ${mod.passScore} 題以上），才能解鎖下方的培訓內容。</p>
+          ${questionsHtml}
+          <button class="btn btn-primary" onclick="submitExam('${modId}', '${passKey}')">送出考卷</button>
+          <div id="exam-result"></div>
+        </div>
+
+        <div class="card ${isPassed ? "" : "locked"}">
+          <h2>步驟二：【${mod.title}】培訓教材 ${isPassed ? "✅ 已解鎖" : "🔒 尚未解鎖"}</h2>
+          ${isPassed
+            ? `<p style="margin-top:8px;">
